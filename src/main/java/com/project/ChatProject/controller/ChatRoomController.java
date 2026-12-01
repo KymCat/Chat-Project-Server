@@ -53,16 +53,29 @@ public class ChatRoomController {
     }
 
     @GetMapping
-    public ResponseEntity<ApiResponse<List<ChatRoomResponse>>> getChatRooms(
+    public ResponseEntity<ApiResponse<List<ChatRoomsResponse>>> getChatRooms(
             @AuthenticationPrincipal AccessTokenClaims claims
     ) {
         Long memberId = claims.memberId();
-        List<ChatRoomResponse> response
+        List<ChatRoomsResponse> response
                 = chatRoomService.getChatRooms(memberId);
 
         return ResponseEntity
                 .ok()
                 .body(ApiResponse.success(response));
+    }
+
+    @GetMapping("/{roomId}")
+    public ResponseEntity<ApiResponse<ChatRoomResponse>> getChatRoom(
+            @PathVariable Long roomId,
+            @AuthenticationPrincipal AccessTokenClaims claims
+    ) {
+        Long memberId = claims.memberId();
+        ChatRoomResponse response =
+                chatRoomService.getChatRoom(roomId, memberId);
+
+        return ResponseEntity
+                .ok(ApiResponse.success(response));
     }
 
     @GetMapping("/available")
@@ -331,7 +344,7 @@ public class ChatRoomController {
     }
 
     @PostMapping("/invite-links/{token}/join")
-    public ResponseEntity<ApiResponse<Void>> joinInviteLink(
+    public ResponseEntity<ApiResponse<Long>> joinInviteLink(
             @PathVariable String token,
             @AuthenticationPrincipal AccessTokenClaims claims
     ) {
@@ -346,7 +359,7 @@ public class ChatRoomController {
         );
 
         return ResponseEntity
-                .ok(ApiResponse.success(null));
+                .ok(ApiResponse.success(event.message().roomId()));
     }
 
     @DeleteMapping("/{roomId}/invite-links")

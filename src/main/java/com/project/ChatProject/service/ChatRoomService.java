@@ -58,7 +58,7 @@ public class ChatRoomService {
     }
 
     @Transactional(readOnly = true)
-    public List<ChatRoomResponse> getChatRooms(Long memberId) {
+    public List<ChatRoomsResponse> getChatRooms(Long memberId) {
         Member member = participation.requireActiveMember(memberId);
 
         List<ChatRoomMember> chatRoomMembers =
@@ -105,13 +105,13 @@ public class ChatRoomService {
                             unreadCountByRoomId.getOrDefault(roomId, 0L);
 
                     if (chatRoomMember.getChatRoom().getType() == ChatRoomType.GROUP) {
-                        return ChatRoomResponse.of(chatRoomMember, unreadCount);
+                        return ChatRoomsResponse.of(chatRoomMember, unreadCount);
                     }
 
                     String displayName =
                             displayNameByRoomId.getOrDefault(roomId, "알수없는 채팅방");
 
-                    return ChatRoomResponse.ofDirect(
+                    return ChatRoomsResponse.ofDirect(
                             chatRoomMember,
                             unreadCount,
                             displayName
@@ -699,6 +699,25 @@ public class ChatRoomService {
                 );
 
         context.chatRoomMember().editMuted(request.muted());
+    }
+
+    @Transactional(readOnly = true)
+    public ChatRoomResponse getChatRoom(
+            Long roomId,
+            Long memberId
+    ) {
+        participation.requireActiveMember(memberId);
+
+        ChatRoom chatRoom =
+                participation.requireJoinableChatRoom(roomId);
+
+        List<Long> chatRoomMemberIds = chatRoomMemberRepository
+                .findRecipientIds(roomId);
+
+        return ChatRoomResponse.create(
+                chatRoom,
+                chatRoomMemberIds.size()
+        );
     }
 
     // === Private Method ===

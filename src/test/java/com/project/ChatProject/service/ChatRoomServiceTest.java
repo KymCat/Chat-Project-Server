@@ -7,7 +7,7 @@ import com.project.ChatProject.dto.projection.DirectChatRoomDisplayNameProjectio
 import com.project.ChatProject.dto.response.ChatRoomCreateResponse;
 import com.project.ChatProject.dto.response.ChatMessageResponse;
 import com.project.ChatProject.dto.response.ChatRoomMemberResponse;
-import com.project.ChatProject.dto.response.ChatRoomResponse;
+import com.project.ChatProject.dto.response.ChatRoomsResponse;
 import com.project.ChatProject.dto.response.CursorPageResponse;
 import com.project.ChatProject.dto.response.DirectChatResponse;
 import com.project.ChatProject.dto.response.DirectChatRoomResponse;
@@ -219,10 +219,10 @@ class ChatRoomServiceTest {
         when(unreadCount.getRoomId()).thenReturn(10L);
         when(unreadCount.getUnreadCount()).thenReturn(3L);
 
-        List<ChatRoomResponse> response = chatRoomService.getChatRooms(1L);
+        List<ChatRoomsResponse> response = chatRoomService.getChatRooms(1L);
 
         assertThat(response)
-                .extracting(ChatRoomResponse::roomId, ChatRoomResponse::unreadCount)
+                .extracting(ChatRoomsResponse::roomId, ChatRoomsResponse::unreadCount)
                 .containsExactly(
                         org.assertj.core.groups.Tuple.tuple(10L, 3L),
                         org.assertj.core.groups.Tuple.tuple(11L, 0L)
@@ -264,13 +264,13 @@ class ChatRoomServiceTest {
         when(directTarget.getNickname()).thenReturn("친구");
         when(directTarget.getStatus()).thenReturn(MemberStatus.ACTIVE);
 
-        List<ChatRoomResponse> response = chatRoomService.getChatRooms(1L);
+        List<ChatRoomsResponse> response = chatRoomService.getChatRooms(1L);
 
         assertThat(response)
                 .extracting(
-                        ChatRoomResponse::roomId,
-                        ChatRoomResponse::type,
-                        ChatRoomResponse::name
+                        ChatRoomsResponse::roomId,
+                        ChatRoomsResponse::type,
+                        ChatRoomsResponse::name
                 )
                 .containsExactly(
                         org.assertj.core.groups.Tuple.tuple(
@@ -331,10 +331,10 @@ class ChatRoomServiceTest {
         when(withdrawnTarget.getStatus())
                 .thenReturn(MemberStatus.WITHDRAWN);
 
-        List<ChatRoomResponse> response = chatRoomService.getChatRooms(1L);
+        List<ChatRoomsResponse> response = chatRoomService.getChatRooms(1L);
 
         assertThat(response)
-                .extracting(ChatRoomResponse::roomId, ChatRoomResponse::name)
+                .extracting(ChatRoomsResponse::roomId, ChatRoomsResponse::name)
                 .containsExactly(
                         org.assertj.core.groups.Tuple.tuple(
                                 20L,
