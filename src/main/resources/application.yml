@@ -99,3 +99,6 @@ chat:
 oauth2:
     frontend-callback-uri: ${OAUTH2_FRONTEND_CALLBACK_URI}
     desktop-callback-uri: ${OAUTH2_DESKTOP_CALLBACK_URI}
+
+websocket:
+    allowed-origin: ${WEBSOCKET_ALLOWED_ORIGIN:http://localhost:3000}

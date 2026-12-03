@@ -1,6 +1,6 @@
 package com.project.ChatProject.config.websocket;
 
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.ChannelRegistration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
@@ -10,12 +10,21 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 
 @Configuration
 @EnableWebSocketMessageBroker
-@RequiredArgsConstructor
 public class WebSocketStompBrokerConfig
         implements WebSocketMessageBrokerConfigurer {
 
     private final WebSocketAuthenticationInterceptor
             webSocketAuthenticationInterceptor;
+
+    private final String allowedOrigin;
+
+    public WebSocketStompBrokerConfig(
+            WebSocketAuthenticationInterceptor interceptor,
+            @Value("${websocket.allowed-origin}") String allowedOrigin
+    ) {
+        this.webSocketAuthenticationInterceptor = interceptor;
+        this.allowedOrigin = allowedOrigin;
+    }
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry config) {
@@ -28,7 +37,7 @@ public class WebSocketStompBrokerConfig
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry
                 .addEndpoint("/ws-stomp")
-                .setAllowedOrigins("http://localhost:3000")
+                .setAllowedOrigins(allowedOrigin)
                 .withSockJS();
     }
 
