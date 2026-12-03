@@ -39,6 +39,9 @@ import com.project.ChatProject.repository.MemberRepository;
 import com.project.ChatProject.repository.StorageDeletionTaskRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import com.project.ChatProject.dto.response.ChatRoomResponse;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -109,6 +112,83 @@ class ChatRoomServiceTest {
                 friendshipRepository,
                 memberBlockRepository
         );
+    }
+
+    @Test
+    void getChatRoomPreviewsWithoutMembershipAndCountsAllParticipants() {
+        ChatRoom room = chatRoom();
+        Instant lastMessageAt = Instant.parse("2026-12-01T00:00:00Z");
+        ReflectionTestUtils.setField(room, "lastMessageAt", lastMessageAt);
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(member(MemberStatus.ACTIVE, Instant.now())));
+        when(chatRoomRepository.findById(10L)).thenReturn(Optional.of(room));
+        when(chatRoomMemberRepository.findRecipientIds(10L)).thenReturn(List.of(2L, 3L));
+
+        ChatRoomResponse response = chatRoomService.getChatRoom(10L, 1L);
+
+        assertThat(response).isEqualTo(new ChatRoomResponse(10L, ChatRoomType.GROUP, "Backend", lastMessageAt, 2));
+        verify(chatRoomMemberRepository, never()).findByChatRoomIdAndMemberId(10L, 1L);
+        verify(chatRoomMemberRepository, never()).findVisibleRecipientIds(10L, 1L);
+        verify(chatRoomMemberRepository, never()).save(any(ChatRoomMember.class));
+        verify(chatMessageRepository, never()).save(any(ChatMessage.class));
+    }
+
+    @Test
+    void getChatRoomReturnsZeroParticipantsAndNoLastMessage() {
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(member(MemberStatus.ACTIVE, Instant.now())));
+        when(chatRoomRepository.findById(10L)).thenReturn(Optional.of(chatRoom()));
+        when(chatRoomMemberRepository.findRecipientIds(10L)).thenReturn(List.of());
+
+        ChatRoomResponse response = chatRoomService.getChatRoom(10L, 1L);
+
+        assertThat(response.memberCount()).isZero();
+        assertThat(response.lastMessageAt()).isNull();
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "SUSPENDED,true,MEMBER_SUSPENDED",
+            "WITHDRAWN,true,MEMBER_WITHDRAWN",
+            "ACTIVE,false,EMAIL_VERIFICATION_REQUIRED"
+    })
+    void getChatRoomRejectsIneligibleMember(MemberStatus status, boolean verified, ErrorCode expected) {
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(member(status, verified ? Instant.now() : null)));
+
+        assertThatThrownBy(() -> chatRoomService.getChatRoom(10L, 1L))
+                .isInstanceOfSatisfying(CustomException.class, exception -> assertThat(exception.getErrorCode()).isEqualTo(expected));
+        verify(chatRoomRepository, never()).findById(any());
+        verify(chatRoomMemberRepository, never()).findRecipientIds(any());
+    }
+
+    @Test
+    void getChatRoomRejectsUnknownMember() {
+        when(memberRepository.findById(1L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> chatRoomService.getChatRoom(10L, 1L))
+                .isInstanceOfSatisfying(CustomException.class, exception -> assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.MEMBER_NOT_FOUND));
+        verify(chatRoomRepository, never()).findById(any());
+    }
+
+    @Test
+    void getChatRoomRejectsUnknownRoom() {
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(member(MemberStatus.ACTIVE, Instant.now())));
+        when(chatRoomRepository.findById(10L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> chatRoomService.getChatRoom(10L, 1L))
+                .isInstanceOfSatisfying(CustomException.class, exception -> assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.CHAT_ROOM_NOT_FOUND));
+        verify(chatRoomMemberRepository, never()).findRecipientIds(any());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"GROUP,true,CHAT_ROOM_DELETED", "DIRECT,false,INVALID_CHAT_ROOM_TYPE"})
+    void getChatRoomRejectsUnavailableRoom(ChatRoomType type, boolean deleted, ErrorCode expected) {
+        ChatRoom room = type == ChatRoomType.GROUP ? chatRoom() : directRoom(10L, "1:2");
+        if (deleted) ReflectionTestUtils.setField(room, "deletedAt", Instant.now());
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(member(MemberStatus.ACTIVE, Instant.now())));
+        when(chatRoomRepository.findById(10L)).thenReturn(Optional.of(room));
+
+        assertThatThrownBy(() -> chatRoomService.getChatRoom(10L, 1L))
+                .isInstanceOfSatisfying(CustomException.class, exception -> assertThat(exception.getErrorCode()).isEqualTo(expected));
+        verify(chatRoomMemberRepository, never()).findRecipientIds(any());
     }
 
     @Test

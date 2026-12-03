@@ -6,6 +6,9 @@ import com.project.ChatProject.dto.request.MessageReportRequest;
 import com.project.ChatProject.dto.response.ChatMessageResponse;
 import com.project.ChatProject.dto.response.ChatRoomInviteLinkResponse;
 import com.project.ChatProject.dto.response.ChatRoomCreateResponse;
+import com.project.ChatProject.dto.response.ChatRoomResponse;
+import com.project.ChatProject.exception.CustomException;
+import com.project.ChatProject.exception.ErrorCode;
 import com.project.ChatProject.dto.response.ChatRoomMemberResponse;
 import com.project.ChatProject.dto.response.CursorPageResponse;
 import com.project.ChatProject.dto.response.DirectChatResponse;
@@ -700,6 +703,49 @@ class ChatRoomControllerTest {
     }
 
     @Test
+    void getChatRoomReturnsPreviewWithoutJoining() throws Exception {
+        when(chatRoomService.getChatRoom(10L, 1L)).thenReturn(new ChatRoomResponse(
+                10L, ChatRoomType.GROUP, "Backend", null, 3
+        ));
+
+        mockMvc.perform(get("/api/chat-rooms/10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.roomId").value(10L))
+                .andExpect(jsonPath("$.data.type").value("GROUP"))
+                .andExpect(jsonPath("$.data.name").value("Backend"))
+                .andExpect(jsonPath("$.data.memberCount").value(3))
+                .andExpect(jsonPath("$.data.lastMessageAt").doesNotExist());
+
+        verify(chatRoomService).getChatRoom(10L, 1L);
+        verify(chatRoomService, never()).join(any(), any());
+        verifyNoInteractions(publisher);
+    }
+
+    @Test
+    void getChatRoomReturnsNotFoundForUnknownRoom() throws Exception {
+        when(chatRoomService.getChatRoom(10L, 1L)).thenThrow(new CustomException(ErrorCode.CHAT_ROOM_NOT_FOUND));
+
+        mockMvc.perform(get("/api/chat-rooms/10"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value(ErrorCode.CHAT_ROOM_NOT_FOUND.getCode()));
+        verifyNoInteractions(publisher);
+    }
+
+    @Test
+    void joinInviteLinkRejectsInvalidTokenWithoutBroadcasting() throws Exception {
+        when(chatRoomInviteService.joinInviteLink("invalid-token", 1L))
+                .thenThrow(new CustomException(ErrorCode.CHAT_ROOM_INVITE_LINK_NOT_FOUND));
+
+        mockMvc.perform(post("/api/chat-rooms/invite-links/invalid-token/join"))
+                .andExpect(status().is(ErrorCode.CHAT_ROOM_INVITE_LINK_NOT_FOUND.getStatus().value()))
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value(ErrorCode.CHAT_ROOM_INVITE_LINK_NOT_FOUND.getCode()));
+        verifyNoInteractions(publisher);
+    }
+
+    @Test
     void joinInviteLinkReturnsSuccessAndBroadcastsEnterMessage()
             throws Exception {
         ChatMessageResponse message = new ChatMessageResponse(
@@ -723,7 +769,7 @@ class ChatRoomControllerTest {
                 ))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data").doesNotExist());
+                .andExpect(jsonPath("$.data").value(10L));
 
         verify(chatRoomInviteService)
                 .joinInviteLink("invite-token", 1L);
