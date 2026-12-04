@@ -1,6 +1,5 @@
 package com.project.ChatProject.storage.local;
 
-import com.project.ChatProject.config.storage.StorageProperties;
 import com.project.ChatProject.exception.CustomException;
 import com.project.ChatProject.exception.ErrorCode;
 import com.project.ChatProject.storage.FileStorage;
@@ -8,6 +7,7 @@ import com.project.ChatProject.storage.StorageCategory;
 import com.project.ChatProject.storage.StoredFile;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.FileSystemResource;
@@ -35,8 +35,11 @@ public class LocalFileStorage implements FileStorage {
 
     private final Path root;
 
-    public LocalFileStorage(StorageProperties properties) {
-        this.root = properties.localRoot()
+    public LocalFileStorage(
+            @Value("${chat.storage.local-root}")
+            Path root
+    ) {
+        this.root = root
                 .toAbsolutePath()
                 .normalize();
     }

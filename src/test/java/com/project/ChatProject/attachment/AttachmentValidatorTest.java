@@ -18,7 +18,6 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -37,7 +36,6 @@ class AttachmentValidatorTest {
     @BeforeEach
     void setUp() {
         StorageProperties properties = new StorageProperties(
-                Path.of("uploads"),
                 MAX_IMAGE_SIZE,
                 MAX_FILE_SIZE,
                 MAX_IMAGE_WIDTH,

@@ -1,6 +1,5 @@
 package com.project.ChatProject.storage.local;
 
-import com.project.ChatProject.config.storage.StorageProperties;
 import com.project.ChatProject.exception.CustomException;
 import com.project.ChatProject.exception.ErrorCode;
 import com.project.ChatProject.storage.StorageCategory;
@@ -10,7 +9,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.core.io.Resource;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.util.unit.DataSize;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -35,16 +33,7 @@ class LocalFileStorageTest {
     @BeforeEach
     void setUp() {
         root = tempDirectory.resolve("uploads");
-        StorageProperties properties = new StorageProperties(
-                root,
-                DataSize.ofMegabytes(10),
-                DataSize.ofMegabytes(50),
-                8_192,
-                8_192,
-                25_000_000L
-        );
-
-        fileStorage = new LocalFileStorage(properties);
+        fileStorage = new LocalFileStorage(root);
         fileStorage.init();
     }
 
