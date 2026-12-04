@@ -1,0 +1,3 @@
+chat:
+    storage:
+        local-root: ${CHAT_LOCAL_STORAGE_ROOT:./uploads}
