@@ -58,6 +58,11 @@ public class SecurityConfig {
                                 ).permitAll()
 
                                 .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/actuator/health"
+                                ).permitAll()
+
+                                .requestMatchers(
                                         "/ws-stomp/**",
                                         "/error"
                                 ).permitAll()
