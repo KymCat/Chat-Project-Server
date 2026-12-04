@@ -33,6 +33,7 @@ spring:
                     auth: ${MAIL_SMTP_AUTH:false}
                     starttls:
                         enable: ${MAIL_SMTP_STARTTLS_ENABLE:false}
+                        required: ${MAIL_SMTP_STARTTLS_REQUIRED:false}
     servlet:
         multipart:
             max-file-size: 50MB
