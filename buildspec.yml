@@ -1,0 +1,41 @@
+version: 0.2
+
+env:
+  shell: bash
+
+phases:
+  install:
+    runtime-versions:
+      java: corretto17
+
+  build:
+    commands:
+      - |
+        set -euo pipefail
+
+        chmod +x gradlew
+        ./gradlew --no-daemon clean bootJar
+
+        shopt -s nullglob
+        jars=(build/libs/*.jar)
+        if [[ ${#jars[@]} -ne 1 ]]; then
+          echo "Expected exactly one JAR from bootJar." >&2
+          exit 1
+        fi
+
+        install -D -m 0644 "${jars[0]}" build/deployment/chatproject.jar
+
+        chmod +x scripts/stop.sh scripts/prepare.sh \
+          scripts/start.sh scripts/validate.sh
+
+artifacts:
+  files:
+    - appspec.yml
+    - build/deployment/chatproject.jar
+    - deploy/chatproject.service
+    - deploy/start.py
+    - scripts/stop.sh
+    - scripts/prepare.sh
+    - scripts/start.sh
+    - scripts/validate.sh
+  discard-paths: no

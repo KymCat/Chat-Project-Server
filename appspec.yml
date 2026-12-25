@@ -1,0 +1,33 @@
+version: 0.0
+os: linux
+
+files:
+  - source: build/deployment/chatproject.jar
+    destination: /opt/chatproject
+
+  - source: deploy/start.py
+    destination: /opt/chatproject
+
+  - source: deploy/chatproject.service
+    destination: /etc/systemd/system
+
+hooks:
+  ApplicationStop:
+    - location: scripts/stop.sh
+      timeout: 60
+      runas: root
+
+  AfterInstall:
+    - location: scripts/prepare.sh
+      timeout: 60
+      runas: root
+
+  ApplicationStart:
+    - location: scripts/start.sh
+      timeout: 60
+      runas: root
+
+  ValidateService:
+    - location: scripts/validate.sh
+      timeout: 120
+      runas: root
