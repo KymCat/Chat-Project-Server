@@ -180,6 +180,29 @@ public interface ChatRoomMemberRepository extends JpaRepository<ChatRoomMember, 
             @Param("visibilityMemberId") Long visibilityMemberId
     );
 
+    @Query("""
+            SELECT DISTINCT recipient.member.id
+            FROM ChatRoomMember recipient
+            WHERE recipient.leftAt IS NULL
+                AND recipient.chatRoom.deletedAt IS NULL
+                AND recipient.member.id <> :memberId
+                AND recipient.member.status = com.project.ChatProject.entity.enums.MemberStatus.ACTIVE
+                AND EXISTS (
+                    SELECT changedMember.id
+                    FROM ChatRoomMember changedMember
+                    WHERE changedMember.member.id = :memberId
+                        AND changedMember.chatRoom = recipient.chatRoom
+                        AND changedMember.leftAt IS NULL
+                )
+                AND NOT EXISTS (
+                    SELECT mb.id
+                    FROM MemberBlock mb
+                    WHERE mb.blocker.id = :memberId
+                        AND mb.blocked = recipient.member
+                )
+            """)
+    List<Long> findProfileImageChangeRecipientIds(@Param("memberId") Long memberId);
+
     // 현재 채팅방에 있는 모든 회원 id 조회
     @Query(
             value = """

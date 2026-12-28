@@ -2,6 +2,7 @@ package com.project.ChatProject.service;
 
 import com.project.ChatProject.dto.enums.ProfileRelationStatus;
 import com.project.ChatProject.dto.enums.ReauthenticationPurpose;
+import com.project.ChatProject.dto.event.ProfileImageChangedEvent;
 import com.project.ChatProject.dto.request.SocialProfileProviderRequest;
 import com.project.ChatProject.dto.response.MemberProfileResponse;
 import com.project.ChatProject.dto.response.MemberPublicProfileResponse;
@@ -38,6 +39,7 @@ import org.mockito.InjectMocks;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.mock.web.MockMultipartFile;
@@ -95,6 +97,9 @@ class MemberServiceTest {
 
     @Mock
     private RefreshTokenStore refreshTokenStore;
+
+    @Mock
+    private ApplicationEventPublisher applicationEventPublisher;
 
     @InjectMocks
     private MemberService memberService;
@@ -403,6 +408,7 @@ class MemberServiceTest {
 
         memberService.applySocialProfileImage(MEMBER_ID, request);
 
+        verify(applicationEventPublisher).publishEvent(new ProfileImageChangedEvent(MEMBER_ID));
         verify(member).updateProfileImage(
                 storedFile.storageKey(),
                 "image/jpeg",
@@ -704,6 +710,7 @@ class MemberServiceTest {
 
         memberService.profileUpload(MEMBER_ID, file);
 
+        verify(applicationEventPublisher).publishEvent(new ProfileImageChangedEvent(MEMBER_ID));
         verify(member).updateProfileImage(
                 storedFile.storageKey(),
                 "image/png",
@@ -847,6 +854,7 @@ class MemberServiceTest {
 
         memberService.deleteProfileImage(MEMBER_ID);
 
+        verify(applicationEventPublisher).publishEvent(new ProfileImageChangedEvent(MEMBER_ID));
         verify(member).deleteProfileImage();
         verify(memberRepository).saveAndFlush(member);
         verify(fileStorage, never()).delete(storageKey);

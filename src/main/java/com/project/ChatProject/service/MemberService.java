@@ -2,6 +2,7 @@ package com.project.ChatProject.service;
 
 import com.project.ChatProject.dto.enums.ProfileRelationStatus;
 import com.project.ChatProject.dto.enums.ReauthenticationPurpose;
+import com.project.ChatProject.dto.event.ProfileImageChangedEvent;
 import com.project.ChatProject.dto.request.SignupRequest;
 import com.project.ChatProject.dto.request.SocialProfileProviderRequest;
 import com.project.ChatProject.dto.response.MemberProfileResponse;
@@ -25,6 +26,7 @@ import com.project.ChatProject.storage.FileStorage;
 import com.project.ChatProject.storage.StorageCategory;
 import com.project.ChatProject.storage.StoredFile;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.Resource;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -50,6 +52,7 @@ public class MemberService {
     private final ReauthenticationTokenStore reauthenticationTokenStore;
     private final RefreshTokenStore refreshTokenStore;
     private final MemberBlockRepository memberBlockRepository;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
 
     @Transactional(readOnly = true)
@@ -206,6 +209,7 @@ public class MemberService {
                 member,
                 socialProfileImageUrl
         );
+        applicationEventPublisher.publishEvent(new ProfileImageChangedEvent(memberId));
     }
 
     @Transactional
@@ -234,6 +238,7 @@ public class MemberService {
                 storedFile,
                 validated.contentType()
         );
+        applicationEventPublisher.publishEvent(new ProfileImageChangedEvent(memberId));
     }
 
     @Transactional
@@ -259,6 +264,7 @@ public class MemberService {
         }
 
         memberRepository.saveAndFlush(member);
+        applicationEventPublisher.publishEvent(new ProfileImageChangedEvent(memberId));
     }
 
     @Transactional
