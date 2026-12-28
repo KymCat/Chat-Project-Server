@@ -39,14 +39,20 @@ public class MemberEventPublisher {
     @TransactionalEventListener
     @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
     public void publishProfileImageChanged(ProfileImageChangedEvent event) {
+        sendProfileImageChanged(event.memberId(), event);
+
         List<Long> recipientIds =
                 chatRoomMemberRepository.findProfileImageChangeRecipientIds(event.memberId());
         for (Long recipientId : recipientIds) {
-            messagingTemplate.convertAndSendToUser(
-                    recipientId.toString(),
-                    PROFILE_IMAGE_DESTINATION,
-                    event
-            );
+            sendProfileImageChanged(recipientId, event);
         }
+    }
+
+    private void sendProfileImageChanged(Long memberId, ProfileImageChangedEvent event) {
+        messagingTemplate.convertAndSendToUser(
+                memberId.toString(),
+                PROFILE_IMAGE_DESTINATION,
+                event
+        );
     }
 }

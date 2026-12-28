@@ -56,15 +56,28 @@ class MemberEventPublisherTest {
     }
 
     @Test
-    void publishProfileImageChangedSendsToEachEligibleMembersPrivateQueue() {
+    void publishProfileImageChangedSendsToTheChangedMemberAndEligibleRoomMembers() {
         ProfileImageChangedEvent event = new ProfileImageChangedEvent(1L);
         when(chatRoomMemberRepository.findProfileImageChangeRecipientIds(1L))
                 .thenReturn(List.of(2L, 3L));
 
         memberEventPublisher.publishProfileImageChanged(event);
 
+        verify(messagingTemplate).convertAndSendToUser("1", "/queue/profile-image-changed", event);
         verify(messagingTemplate).convertAndSendToUser("2", "/queue/profile-image-changed", event);
         verify(messagingTemplate).convertAndSendToUser("3", "/queue/profile-image-changed", event);
+        verifyNoMoreInteractions(messagingTemplate);
+    }
+
+    @Test
+    void publishProfileImageChangedSendsToTheChangedMemberWithoutRoomRecipients() {
+        ProfileImageChangedEvent event = new ProfileImageChangedEvent(1L);
+        when(chatRoomMemberRepository.findProfileImageChangeRecipientIds(1L))
+                .thenReturn(List.of());
+
+        memberEventPublisher.publishProfileImageChanged(event);
+
+        verify(messagingTemplate).convertAndSendToUser("1", "/queue/profile-image-changed", event);
         verifyNoMoreInteractions(messagingTemplate);
     }
 }
